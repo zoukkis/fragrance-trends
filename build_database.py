@@ -106,7 +106,7 @@ def main() -> None:
     for f in tracked:
         fn, fb = norm(f.get("db_name", f["name"])), norm(f.get("db_brand", f["brand"]))
         cands = [r for r in records if norm(r["n"]) == fn and (fb in norm(r["b"]) or norm(r["b"]) in fb)]
-        cands.sort(key=lambda r: (bool(NON_FRAGRANCE.search(r["c"] or "")), r["y"] != f.get("year"), -score(r)))
+        cands.sort(key=lambda r: (bool(NON_FRAGRANCE.search(r["c"] or "")), not (r["t"] or r["m"] or r["s"]), r["y"] != f.get("year"), -score(r)))
         if cands:
             cands[0]["q"] = f["query"]
             if not f.get("family") and cands[0]["a"]:

@@ -4,194 +4,131 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fragrance Database</title>
-<meta name="description" content="Search and filter ~59,000 fragrances by brand, notes, accords, perfumer and year.">
+<meta name="description" content="Search 59,000 fragrances by name, brand, perfumer or note. Note pyramids, accords and similar scents.">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0806">
 <!-- All assets are self-hosted: no third-party requests, cookies or trackers. -->
+<link rel="preload" href="assets/fonts/cormorant-garamond-latin-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/theme.css">
+<script src="vendor/chart.umd.min.js" defer></script>
+<script src="assets/frag.js" defer></script>
 <style>
-  :root {
-    --bg: #f6f5f2; --surface: #ffffff; --surface-2: #f0eee9; --border: #e3e0d8;
-    --text: #1d1b17; --muted: #6f6a60; --accent: #9a6b2f; --accent-soft: #f3e7d6;
-    --top: #3b7dd8; --mid: #c47f2c; --base: #8e5bd6; --shadow: rgba(0,0,0,.18);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #121110; --surface: #1b1a18; --surface-2: #24221f; --border: #33302b;
-      --text: #ece8e1; --muted: #9c968b; --accent: #d9a35c; --accent-soft: #3a2d1c;
-      --top: #6fa3ec; --mid: #e0a458; --base: #b08ae6; --shadow: rgba(0,0,0,.5);
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #121110; --surface: #1b1a18; --surface-2: #24221f; --border: #33302b;
-    --text: #ece8e1; --muted: #9c968b; --accent: #d9a35c; --accent-soft: #3a2d1c;
-    --top: #6fa3ec; --mid: #e0a458; --base: #b08ae6; --shadow: rgba(0,0,0,.5);
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 16px 60px; }
-  nav { display: flex; gap: 4px; margin-bottom: 18px; }
-  nav a { color: var(--muted); text-decoration: none; padding: 5px 12px; border-radius: 8px; font-size: 13.5px; }
-  nav a.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px var(--shadow); }
-  h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
-  .sub { color: var(--muted); font-size: 13px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0 16px; }
-  .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
-  .stat .value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-  .filters2 { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; }
-  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-  input, select { font: inherit; font-size: 13.5px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; width: 100%; }
-  input[type=checkbox] { width: auto; accent-color: var(--accent); }
-  input[type=number] { width: 84px; }
+  .stats { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-top: 22px; color: var(--muted); font-size: 13px; }
+  .stats b { font-family: var(--serif); font-size: 22px; color: var(--text); font-weight: 600; margin-right: 6px; }
+  .filters { display: grid; grid-template-columns: repeat(3, 1fr) auto auto; gap: 10px; align-items: end; }
+  label.f { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  label.f .field, label.f select { width: 100%; text-transform: none; letter-spacing: 0; }
   .years { display: flex; gap: 6px; align-items: center; }
-  .resbar { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; flex-wrap: wrap; gap: 8px; }
-  .list { display: grid; gap: 8px; }
-  .item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
-  .item:hover { border-color: var(--accent); }
-  .item .name { font-weight: 600; }
-  .item .meta { color: var(--muted); font-size: 12.5px; }
-  .item .right { text-align: right; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
-  .chips { display: flex; flex-wrap: wrap; gap: 4px; grid-column: 1 / -1; }
-  .chip { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text); }
-  .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: 1px; }
-  .pager { display: flex; gap: 6px; justify-content: center; margin-top: 16px; align-items: center; }
-  button { font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
-  button:disabled { opacity: .4; cursor: default; }
-  dialog { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); padding: 0; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
-  dialog::backdrop { background: rgba(0,0,0,.45); }
-  .dlg { padding: 22px; }
-  .dlg h2 { margin: 0; font-size: 21px; }
-  .pyr { margin: 18px 0; display: grid; gap: 12px; }
-  .pyr h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; display: flex; align-items: center; gap: 8px; }
-  .pyr h3 i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-  .pyr .chip { font-size: 12.5px; padding: 2px 10px; cursor: pointer; }
-  .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
-  .links a { color: var(--accent); }
-  .close { position: absolute; top: 12px; right: 12px; border: 0; font-size: 20px; color: var(--muted); background: none; }
-  footer { color: var(--muted); font-size: 12.5px; margin-top: 22px; }
-  footer a { color: var(--accent); }
-  .loading { padding: 40px; text-align: center; color: var(--muted); }
-  @media (max-width: 760px) { .filters { grid-template-columns: 1fr 1fr; } .filters label:first-child { grid-column: 1 / -1; } }
+  .years .field { width: 84px; }
+  .toggles { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--muted); align-items: center; }
+  .toggles label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .resbar { display: flex; justify-content: space-between; align-items: center; margin: 22px 2px 10px; flex-wrap: wrap; gap: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .item { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; cursor: pointer; text-align: left; color: var(--text);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: border-color .2s, transform .25s var(--ease), background .2s; display: flex; flex-direction: column; gap: 8px; }
+  .item:hover, .item:focus-visible { border-color: var(--accent); transform: translateY(-2px); background: var(--glass-hover); outline: none; }
+  .item { position: relative; }
+  .item .n { font-family: var(--serif); font-size: 21px; font-weight: 600; line-height: 1.12; padding-right: 64px; }
+  .item .b { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+  .item .y { color: var(--faint); font-size: 12px; margin-top: 1px; }
+  .item .badge { position: absolute; top: 18px; right: 14px; margin: 0; }
+  .item .chips .chip { font-size: 11px; padding: 1px 8px; }
+  .swatch { height: 3px; border-radius: 2px; opacity: .8; }
+  .pager { display: flex; gap: 10px; justify-content: center; margin-top: 20px; align-items: center; }
+  .empty { padding: 50px; text-align: center; color: var(--muted); grid-column: 1 / -1; }
+  @media (max-width: 860px) { .filters { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav><a href="./">Trends</a><a href="database.html" class="on">Database</a></nav>
-  <h1>Fragrance Database</h1>
-  <div class="sub">Search by name, brand, perfumer or note. Click a fragrance for its full note pyramid.</div>
+  <div class="topbar">
+    <a class="logo" href="./">Scent<span>.</span>Index</a>
+    <nav><a href="./">Discover</a><a href="database.html" class="on">Database</a></nav>
+  </div>
 
-  <section class="stats" id="stats"></section>
+  <section class="hero compact">
+    <div class="eyebrow">The fragrance database</div>
+    <h1>Every bottle, <em>note by note</em>.</h1>
+    <div class="search" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Name, brand, perfumer or note, e.g. Creed, vetiver, Morillas…" autocomplete="off" spellcheck="false" aria-label="Search the database">
+      <span class="kbd">/</span>
+    </div>
+    <div class="stats" id="stats"></div>
+  </section>
 
   <section class="card">
     <div class="filters">
-      <label class="f">Search
-        <input type="search" id="q" placeholder="e.g. Aventus, Tom Ford, vetiver, Alberto Morillas…" autocomplete="off">
-      </label>
-      <label class="f">Brand
-        <input id="brand" list="brands" placeholder="Any brand" autocomplete="off">
-      </label>
-      <label class="f">Accord
-        <select id="accord"><option value="">Any accord</option></select>
-      </label>
-      <label class="f">Contains note
-        <input id="note" list="notes" placeholder="Any note" autocomplete="off">
+      <label class="f">Brand <input class="field" id="brand" list="brands" placeholder="Any brand" autocomplete="off"></label>
+      <label class="f">Accord <select id="accord"><option value="">Any accord</option></select></label>
+      <label class="f">Contains note <input class="field" id="note" list="notes" placeholder="Any note" autocomplete="off"></label>
+      <label class="f">Year <span class="years"><input class="field" type="number" id="y0" placeholder="from" min="1700" max="2100">–<input class="field" type="number" id="y1" placeholder="to" min="1700" max="2100"></span></label>
+      <label class="f">Sort
+        <select id="sort"><option value="rel">Best match</option><option value="name">Name A–Z</option><option value="brand">Brand A–Z</option><option value="new">Newest</option><option value="old">Oldest</option></select>
       </label>
     </div>
-    <div class="filters2">
-      <span class="years">Year <input type="number" id="y0" placeholder="from" min="1700" max="2100"> – <input type="number" id="y1" placeholder="to" min="1700" max="2100"></span>
-      <label><input type="checkbox" id="tracked"> Only trend-tracked</label>
-      <label><input type="checkbox" id="hasnotes"> Only with notes</label>
-      <label style="margin-left:auto">Sort
-        <select id="sort" style="width:auto">
-          <option value="rel">Relevance</option>
-          <option value="name">Name A–Z</option>
-          <option value="brand">Brand A–Z</option>
-          <option value="new">Newest first</option>
-          <option value="old">Oldest first</option>
-        </select>
-      </label>
+    <div class="toggles">
+      <label><input type="checkbox" id="tracked"> Only with trend data</label>
+      <label><input type="checkbox" id="hasnotes"> Only with note pyramid</label>
+      <button class="btn" id="reset" style="margin-left:auto">Reset</button>
     </div>
   </section>
   <datalist id="brands"></datalist>
   <datalist id="notes"></datalist>
 
-  <div class="resbar"><div id="count" class="sub"></div><button id="reset">Reset filters</button></div>
-  <div class="list" id="list"><div class="loading">Loading ~59,000 fragrances…</div></div>
+  <div class="resbar"><div id="count" class="sub">Loading…</div></div>
+  <div class="grid" id="list"><div class="empty">Loading 59,000 fragrances…</div></div>
   <div class="pager" id="pager"></div>
 
   <footer>
     Fragrance data: community dataset of <a href="https://www.parfumo.com/" target="_blank" rel="noopener noreferrer">Parfumo</a> entries, published by
     <a href="https://github.com/rfordatascience/tidytuesday/tree/main/data/2024/2024-12-10" target="_blank" rel="noopener noreferrer">TidyTuesday</a> (2024 snapshot; incomplete and may contain errors).
-    Only factual fields are shown; each entry links back to its source page. Entries marked “Trends” are tracked weekly on the <a href="./">Trends dashboard</a>.<br>
+    Only factual fields are shown, and each entry links back to its source page. Trend data: Google Trends.<br>
     Independent project, not affiliated with Parfumo, Google or any fragrance brand. All product names and brands are trademarks of their respective owners and are used only to identify the products.
-    This page sets no cookies and loads no third-party resources.
+    This site sets no cookies and loads no third-party resources. · <a href="https://github.com/zoukkis/fragrance-trends" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
   </footer>
 </div>
 
-<dialog id="dlg"></dialog>
-
+<script src="assets/scent-bg.js"></script>
 <script>
-const PAGE = 40;
-let DB, rows = [], view = [], page = 0;
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fold = s => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+addEventListener('DOMContentLoaded', () => {
+const { esc, fold, loadDB, open, openFromHash, moodColor } = Frag;
+const PAGE = 36;
+let rows = [], view = [], page = 0;
+const $ = (id) => document.getElementById(id);
+const onNote = (n) => { reset(false); $('note').value = n; apply(); scrollTo({ top: 0, behavior: 'smooth' }); };
 
-fetch('data/fragrances-db.json').then(r => r.json()).then(d => {
-  DB = d;
-  const T = d.terms, B = d.brands, P = d.perfumers, C = d.conc;
-  rows = d.fragrances.map((r, i) => {
-    const o = {
-      i, n: r.n, b: B[r.b], y: r.y || null, c: r.c != null ? C[r.c] : '',
-      a: (r.a || []).map(x => T[x]), t: (r.t || []).map(x => T[x]), m: (r.m || []).map(x => T[x]),
-      s: (r.s || []).map(x => T[x]), p: (r.p || []).map(x => P[x]), u: r.u, q: r.q, f: r.f,
-    };
-    o.notes = new Set([...o.t, ...o.m, ...o.s].map(fold));
-    o.hay = fold([o.n, o.b, ...o.p, ...o.t, ...o.m, ...o.s, ...o.a].join(' | '));
-    o.nb = fold(o.n + ' ' + o.b);
-    return o;
-  });
-  // facets
-  const count = (key) => { const m = new Map(); rows.forEach(r => r[key].forEach(x => m.set(x, (m.get(x) || 0) + 1))); return m; };
-  const accords = [...count('a')].sort((a, b) => b[1] - a[1]);
+loadDB().then((all) => {
+  rows = all;
+  rows.forEach((o) => { o.hay = fold([o.n, o.b, ...o.p, ...o.t, ...o.m, ...o.s, ...o.a].join(' | ')); o.notesF = [...o.t, ...o.m, ...o.s].map(fold); });
+  const tally = (get) => { const m = new Map(); rows.forEach((r) => get(r).forEach((x) => m.set(x, (m.get(x) || 0) + 1))); return [...m].sort((a, b) => b[1] - a[1]); };
+  const accords = tally((r) => r.a), notes = tally((r) => [...r.t, ...r.m, ...r.s]), brands = tally((r) => [r.b]);
   $('accord').insertAdjacentHTML('beforeend', accords.map(([a, n]) => `<option value="${esc(a)}">${esc(a)} (${n.toLocaleString()})</option>`).join(''));
-  const noteCount = new Map(); rows.forEach(r => [...r.t, ...r.m, ...r.s].forEach(x => noteCount.set(x, (noteCount.get(x) || 0) + 1)));
-  const notesSorted = [...noteCount].sort((a, b) => b[1] - a[1]);
-  $('notes').innerHTML = notesSorted.slice(0, 3000).map(([n]) => `<option value="${esc(n)}">`).join('');
-  const brandCount = new Map(); rows.forEach(r => brandCount.set(r.b, (brandCount.get(r.b) || 0) + 1));
-  $('brands').innerHTML = [...brandCount].sort((a, b) => b[1] - a[1]).map(([b]) => `<option value="${esc(b)}">`).join('');
-  const withNotes = rows.filter(r => r.notes.size).length;
-  $('stats').innerHTML = [
-    ['Fragrances', rows.length], ['Brands', brandCount.size], ['Distinct notes', noteCount.size],
-    ['With note pyramid', withNotes], ['Trend-tracked', rows.filter(r => r.q).length],
-  ].map(([l, v]) => `<div class="card stat"><div class="label">${l}</div><div class="value">${v.toLocaleString()}</div></div>`).join('');
-  readHash(); apply();
-}).catch(e => { console.error(e); $('list').innerHTML = '<div class="loading">Could not load data/fragrances-db.json. Run python build_database.py.</div>'; });
+  $('notes').innerHTML = notes.slice(0, 3000).map(([n]) => `<option value="${esc(n)}">`).join('');
+  $('brands').innerHTML = brands.map(([b]) => `<option value="${esc(b)}">`).join('');
+  $('stats').innerHTML = [[rows.length, 'fragrances'], [brands.length, 'brands'], [notes.length, 'notes'], [rows.filter((r) => r.q).length, 'with trend data']]
+    .map(([v, l]) => `<span><b>${v.toLocaleString()}</b>${l}</span>`).join('');
+  readHash(); apply(); openFromHash({ onNote });
+});
 
-function filters() {
-  return {
-    q: fold($('q').value.trim()), brand: fold($('brand').value.trim()), accord: $('accord').value,
-    note: fold($('note').value.trim()), y0: +$('y0').value || 0, y1: +$('y1').value || 0,
-    tracked: $('tracked').checked, hasnotes: $('hasnotes').checked, sort: $('sort').value,
-  };
-}
-
+const FIELDS = ['q', 'brand', 'accord', 'note', 'y0', 'y1', 'sort'];
 function apply() {
-  const f = filters();
-  const terms = f.q ? f.q.split(/\s+/) : [];
-  view = rows.filter(r =>
-    (!f.brand || fold(r.b) === f.brand || fold(r.b).includes(f.brand)) &&
-    (!f.accord || r.a.includes(f.accord)) &&
-    (!f.note || r.notes.has(f.note) || [...r.notes].some(n => n.includes(f.note))) &&
-    (!f.y0 || (r.y && r.y >= f.y0)) && (!f.y1 || (r.y && r.y <= f.y1)) &&
-    (!f.tracked || r.q) && (!f.hasnotes || r.notes.size) &&
-    terms.every(t => r.hay.includes(t)));
-  const rel = r => (r.q ? 4 : 0) + (f.q && r.nb.startsWith(f.q) ? 3 : 0) + (f.q && fold(r.n).includes(f.q) ? 2 : 0) + (r.notes.size ? 1 : 0);
+  const f = Object.fromEntries(FIELDS.map((k) => [k, $(k).value.trim()]));
+  const q = fold(f.q), brand = fold(f.brand), note = fold(f.note), y0 = +f.y0 || 0, y1 = +f.y1 || 0;
+  const terms = q ? q.split(/\s+/) : [];
+  const tracked = $('tracked').checked, hasnotes = $('hasnotes').checked;
+  view = rows.filter((r) =>
+    (!brand || r.bf.includes(brand)) && (!f.accord || r.a.includes(f.accord)) &&
+    (!note || r.notesF.some((n) => n === note || n.includes(note))) &&
+    (!y0 || (r.y && r.y >= y0)) && (!y1 || (r.y && r.y <= y1)) &&
+    (!tracked || r.q) && (!hasnotes || r.tids.size) && terms.every((t) => r.hay.includes(t)));
+  const rel = (r) => (r.q ? 4 : 0) + (q && r.nf.startsWith(q) ? 5 : 0) + (q && r.nb.includes(q) ? 3 : 0) + (r.tids.size ? 1 : 0)
+    - (r.c && /shave|rasage|body|deodorant|hair|lotion|balm/i.test(r.c) ? 3 : 0);
   const cmp = {
     rel: (a, b) => rel(b) - rel(a) || a.n.localeCompare(b.n),
     name: (a, b) => a.n.localeCompare(b.n), brand: (a, b) => a.b.localeCompare(b.b) || a.n.localeCompare(b.n),
     new: (a, b) => (b.y || 0) - (a.y || 0), old: (a, b) => (a.y || 9999) - (b.y || 9999),
-  }[f.sort];
+  }[f.sort || 'rel'];
   view.sort(cmp);
   page = 0; render(); writeHash();
 }
@@ -199,70 +136,52 @@ function apply() {
 function render() {
   $('count').textContent = `${view.length.toLocaleString()} fragrance${view.length === 1 ? '' : 's'}`;
   const slice = view.slice(page * PAGE, (page + 1) * PAGE);
-  $('list').innerHTML = slice.length ? slice.map(r => `
-    <div class="item" data-i="${r.i}" tabindex="0">
-      <div><span class="name">${esc(r.n)}</span>${r.q ? '<span class="badge">Trends</span>' : ''}
-        <div class="meta">${esc(r.b)}${r.p.length ? ' · ' + esc(r.p.slice(0, 2).join(', ')) : ''}</div></div>
-      <div class="right">${r.y || ''}<div>${esc(r.c)}</div></div>
-      ${r.a.length ? `<div class="chips">${r.a.map(a => `<span class="chip">${esc(a)}</span>`).join('')}</div>` : ''}
-    </div>`).join('') : '<div class="loading">No fragrances match these filters.</div>';
+  $('list').innerHTML = slice.length ? slice.map((r) => `
+    <button class="item" data-i="${r.i}">
+      <div class="swatch" style="background:${moodColor(r.a)}"></div>
+      ${r.q ? '<span class="badge">Trends</span>' : ''}
+      <div><div class="n">${esc(r.n)}</div>
+        <div class="b">${esc(r.b)}${r.p.length ? ' · ' + esc(r.p[0]) : ''}</div>
+        ${r.y || r.c ? `<div class="y">${esc([r.y, r.c].filter(Boolean).join(' · '))}</div>` : ''}</div>
+      ${r.a.length ? `<div class="chips">${r.a.slice(0, 4).map((a) => `<span class="chip">${esc(a)}</span>`).join('')}</div>` : ''}
+    </button>`).join('') : '<div class="empty">No fragrances match. Try fewer filters or a shorter search.</div>';
   const pages = Math.ceil(view.length / PAGE);
-  $('pager').innerHTML = pages > 1 ? `<button id="prev" ${page ? '' : 'disabled'}>‹ Prev</button>
+  $('pager').innerHTML = pages > 1 ? `<button class="btn" id="prev" ${page ? '' : 'disabled'}>‹ Previous</button>
     <span class="sub">Page ${page + 1} of ${pages.toLocaleString()}</span>
-    <button id="next" ${page < pages - 1 ? '' : 'disabled'}>Next ›</button>` : '';
+    <button class="btn" id="next" ${page < pages - 1 ? '' : 'disabled'}>Next ›</button>` : '';
 }
 
-function openDetail(i) {
-  const r = rows[i];
-  const tier = (label, color, list) => list.length ? `<div><h3><i style="background:var(${color})"></i>${label}</h3>
-    <div class="chips">${list.map(n => `<span class="chip" data-note="${esc(n)}">${esc(n)}</span>`).join('')}</div></div>` : '';
-  const hasPyr = r.t.length || r.m.length || r.s.length;
-  $('dlg').innerHTML = `<div class="dlg" style="position:relative">
-    <button class="close" aria-label="Close">×</button>
-    <h2>${esc(r.n)}</h2>
-    <div class="sub">${esc(r.b)}${r.y ? ' · ' + r.y : ''}${r.c ? ' · ' + esc(r.c) : ''}</div>
-    ${r.a.length ? `<div class="chips" style="margin-top:12px">${r.a.map(a => `<span class="chip">${esc(a)}</span>`).join('')}</div>` : ''}
-    <div class="pyr">${hasPyr ? tier('Top notes', '--top', r.t) + tier('Heart notes', '--mid', r.m) + tier('Base notes', '--base', r.s)
-      : '<div class="sub">No note pyramid in the dataset for this entry.</div>'}</div>
-    ${r.p.length ? `<div class="sub">Perfumer${r.p.length > 1 ? 's' : ''}: ${esc(r.p.join(', '))}</div>` : ''}
-    <div class="links">
-      ${r.q ? `<a href="./#f=${encodeURIComponent(r.q)}">View search trends →</a>` : ''}
-      ${r.u ? `<a href="https://www.parfumo.com/Perfumes/${esc(r.u)}" target="_blank" rel="noopener noreferrer">Source page on Parfumo ↗</a>` : ''}
-    </div>
-    ${hasPyr ? '<div class="sub" style="margin-top:12px">Tip: click a note to find other fragrances with it.</div>' : ''}
-  </div>`;
-  $('dlg').showModal();
-}
-
-// URL hash keeps filters shareable: #q=vetiver&accord=Woody
-const FIELDS = ['q', 'brand', 'accord', 'note', 'y0', 'y1', 'sort'];
 function writeHash() {
+  if (location.hash.startsWith('#frag=')) return;
   const p = new URLSearchParams();
-  FIELDS.forEach(k => { const v = $(k).value; if (v && !(k === 'sort' && v === 'rel')) p.set(k, v); });
-  ['tracked', 'hasnotes'].forEach(k => { if ($(k).checked) p.set(k, '1'); });
+  FIELDS.forEach((k) => { const v = $(k).value; if (v && !(k === 'sort' && v === 'rel')) p.set(k, v); });
+  ['tracked', 'hasnotes'].forEach((k) => { if ($(k).checked) p.set(k, '1'); });
   history.replaceState(null, '', p.toString() ? '#' + p : location.pathname);
 }
 function readHash() {
+  if (location.hash.startsWith('#frag=')) return;
   const p = new URLSearchParams(location.hash.slice(1));
-  FIELDS.forEach(k => { if (p.has(k)) $(k).value = p.get(k); });
-  ['tracked', 'hasnotes'].forEach(k => { $(k).checked = p.get(k) === '1'; });
+  FIELDS.forEach((k) => { $(k).value = p.get(k) || (k === 'sort' ? 'rel' : ''); });
+  ['tracked', 'hasnotes'].forEach((k) => { $(k).checked = p.get(k) === '1'; });
 }
+function reset(run = true) { FIELDS.forEach((k) => ($(k).value = k === 'sort' ? 'rel' : '')); $('tracked').checked = $('hasnotes').checked = false; if (run) apply(); }
 
 let t;
-['q', 'brand', 'note', 'y0', 'y1'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(apply, 180); }));
-['accord', 'sort', 'tracked', 'hasnotes'].forEach(id => $(id).addEventListener('change', apply));
-$('reset').addEventListener('click', () => {
-  FIELDS.forEach(k => $(k).value = k === 'sort' ? 'rel' : ''); $('tracked').checked = $('hasnotes').checked = false; apply();
+['q', 'brand', 'note', 'y0', 'y1'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(apply, 160); }));
+['accord', 'sort', 'tracked', 'hasnotes'].forEach((id) => $(id).addEventListener('change', apply));
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && view[0]) open(view[0], { onNote }); });
+$('reset').addEventListener('click', () => reset());
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#frag=')) { readHash(); apply(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && !/input|select|textarea/i.test(document.activeElement?.tagName || '') && !document.querySelector('dialog[open]')) { e.preventDefault(); $('q').focus(); }
 });
-$('pager').addEventListener('click', e => {
+$('pager').addEventListener('click', (e) => {
   if (e.target.id === 'prev') page--; else if (e.target.id === 'next') page++; else return;
-  render(); window.scrollTo({ top: $('list').offsetTop - 80 });
+  render(); scrollTo({ top: $('list').offsetTop - 90, behavior: 'smooth' });
 });
-$('list').addEventListener('click', e => { const it = e.target.closest('.item'); if (it) openDetail(+it.dataset.i); });
-$('list').addEventListener('keydown', e => { if (e.key === 'Enter') { const it = e.target.closest('.item'); if (it) openDetail(+it.dataset.i); } });
-$('dlg').addEventListener('click', e => {
-  if (e.target === $('dlg') || e.target.classList.contains('close')) return $('dlg').close();
-  if (e.target.dataset.note) { $('dlg').close(); FIELDS.forEach(k => $(k).value = k === 'sort' ? 'rel' : ''); $('note').value = e.target.dataset.note; apply(); }
+$('list').addEventListener('click', (e) => { const it = e.target.closest('.item'); if (it) open(rows[+it.dataset.i], { onNote }); });
+$('list').addEventListener('mouseover', (e) => { const it = e.target.closest('.item'); if (it) window.ScentBG?.setMood(rows[+it.dataset.i].a); });
+$('list').addEventListener('mouseleave', () => { if (!document.querySelector('dialog[open]')) window.ScentBG?.setMood(); });
 });
 </script>
 </body>

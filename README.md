@@ -11,7 +11,7 @@ A dashboard tracking Google Trends search interest for ~150 popular men's fragra
 
 `fetch_trends.py` uses [pytrends](https://github.com/GeneralMills/pytrends) to pull data from Google Trends. Trends compares at most 5 terms per request and scales each request to 0–100 separately. To make all 50 comparable, every batch includes the same anchor term (`Bleu de Chanel`), and each batch is rescaled so its anchor matches the first batch. The output goes to `docs/data/trends.json`.
 
-`docs/index.html` is a static page (self-hosted Chart.js, no third-party requests or cookies) that reads that JSON file. It's served by GitHub Pages from `/docs`.
+The site (`docs/`) is static HTML/JS with no build step and no third-party requests or cookies. `assets/scent-bg.js` draws the animated WebGL background, which shifts colour with a fragrance's accords. `assets/frag.js` holds the shared search, fragrance detail view and similar-fragrance matching. It's served by GitHub Pages from `/docs`.
 
 `build_database.py` builds `docs/data/fragrances-db.json` from the [TidyTuesday Parfumo dataset](https://github.com/rfordatascience/tidytuesday/tree/main/data/2024/2024-12-10). It cleans up variant names, drops user ratings, and flags/adds the tracked fragrances. Repeated strings are stored once and referenced by index, so the file is ~7 MB (~1.8 MB gzipped). The dataset is a 2024 snapshot, so you only rerun this when you change `fragrances.json`.
 

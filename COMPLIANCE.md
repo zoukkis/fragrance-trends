@@ -5,7 +5,7 @@ Reviewed 2026-12-02. This is a practical review, not legal advice.
 | Area | Status | Notes |
 |---|---|---|
 | Code license | ✅ | Repo is MIT (`LICENSE`). |
-| Dependency licenses | ✅ | pytrends (Apache-2.0), pandas, numpy and lxml (BSD), requests (Apache-2.0), Chart.js 4.4.1 (MIT, notice in `docs/vendor/Chart.js-LICENSE.txt`). All are permissive and compatible with MIT. |
+| Dependency licenses | ✅ | pytrends (Apache-2.0), pandas, numpy and lxml (BSD), requests (Apache-2.0), Chart.js 4.4.1 (MIT, notice in `docs/vendor/Chart.js-LICENSE.txt`), and the Cormorant Garamond font (SIL OFL 1.1, self-hosted, license in `docs/assets/fonts/OFL.txt`). All are permissive and compatible with MIT. |
 | Google Trends data source | ⚠️ Acceptable, but unofficial | See below. |
 | Fragrance database (Parfumo data) | ⚠️ **Licensing unclear** | See below. |
 | Data attribution | ✅ | The dashboard footer says "Data source: Google Trends" with a link, as Google asks. |
