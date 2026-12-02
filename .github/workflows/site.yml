@@ -1,18 +1,19 @@
 name: Update trends & deploy site
 
-# Daily: fetch one slice of Google Trends data (the stalest fragrances, ~70 polite requests),
+# Every 4 hours: fetch a small slice of Google Trends data (the stalest fragrances, 12 requests,
+# ~70 a day in total; small runs are blocked far less than one big burst),
 # merge it into the store kept in the Actions cache, rebuild docs/data/trends.json and deploy.
 # On push: just rebuild with the latest cached data and deploy, so code changes go live at once.
 # Data is never committed, so the repository doesn't grow every day.
 
 on:
   schedule:
-    - cron: "17 5 * * *"   # every day 05:17 UTC
+    - cron: "17 */4 * * *"   # every 4 hours: 6 small runs a day instead of one burst
   workflow_dispatch:
     inputs:
       max_requests:
         description: "Google Trends requests to make in this run"
-        default: "70"
+        default: "12"
   push:
     branches: [main]
 
@@ -46,7 +47,7 @@ jobs:
 
       - name: Fetch today's slice
         if: github.event_name != 'push'
-        run: python -W ignore fetch_trends.py --max-requests "${{ inputs.max_requests || 70 }}"
+        run: python -W ignore fetch_trends.py --max-requests "${{ inputs.max_requests || 12 }}"
 
       - name: Rebuild site data from the store
         if: github.event_name == 'push'

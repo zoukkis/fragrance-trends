@@ -11,7 +11,7 @@ A search-first site tracking Google Trends search interest for ~2,000 popular (m
 
 ## How it works
 
-`fetch_trends.py` uses [pytrends](https://github.com/GeneralMills/pytrends) to pull data from Google Trends. It runs **once a day, a slice at a time**. Each run fetches the fragrances whose data is oldest, up to ~70 requests spaced 8–15 s apart, so every fragrance is refreshed about weekly without bursts that get blocked. Results build up in a store (`.store/store.json`), which is kept between runs in the GitHub Actions cache.
+`fetch_trends.py` uses [pytrends](https://github.com/GeneralMills/pytrends) to pull data from Google Trends. It runs **a small slice at a time, every 4 hours**. Each run fetches the fragrances whose data is oldest, up to 12 requests spaced 8–15 s apart (~70 a day in total), so every fragrance is refreshed about weekly without bursts that get blocked. Results build up in a store (`.store/store.json`), which is kept between runs in the GitHub Actions cache.
 
 Trends compares at most 5 terms per request and scales each request 0–100, rounded to whole numbers. Comparing every fragrance against one big anchor would round small fragrances to 0, so the fetcher uses a **ladder of anchors**: `Bleu de Chanel` → `Parfums de Marly Layton` (~1/8) → `Parfums de Marly Herod` (~1/40). The ladder is calibrated every run (`[L0, L1]`, `[L1, L2]`). Each fragrance is fetched next to the rung closest to its own popularity and rescaled onto one common scale. It moves up or down a rung automatically if it measured too high or too low.
 
@@ -21,7 +21,7 @@ The site (`docs/`) is static HTML/JS with no build step and no third-party reque
 
 `build_database.py` builds `docs/data/fragrances-db.json` from the [TidyTuesday Parfumo dataset](https://github.com/rfordatascience/tidytuesday/tree/main/data/2024/2024-12-10). It cleans up variant names, drops user ratings, and flags/adds the tracked fragrances. Repeated strings are stored once and referenced by index, so the file is ~7 MB (~1.8 MB gzipped). The dataset is a 2024 snapshot, so you only rerun this when you change `fragrances.json`.
 
-The GitHub Action `.github/workflows/site.yml` runs daily: restore the store from cache → fetch today's slice → rebuild `docs/data/trends.json` → deploy to Pages. Trend data is **not committed**, so the repo doesn't grow every day. The committed `trends.json` is only a seed in case the cache is ever lost. Each push to `main` redeploys the site with the latest cached data. You can also run it by hand from the Actions tab (with a custom request budget).
+The GitHub Action `.github/workflows/site.yml` runs every 4 hours: restore the store from cache → fetch today's slice → rebuild `docs/data/trends.json` → deploy to Pages. Trend data is **not committed**, so the repo doesn't grow every day. The committed `trends.json` is only a seed in case the cache is ever lost. Each push to `main` redeploys the site with the latest cached data. You can also run it by hand from the Actions tab (with a custom request budget).
 
 ## Run locally
 

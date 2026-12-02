@@ -19,7 +19,7 @@ Reviewed 2026-12-02. This is a practical review, not legal advice.
 
 - `pytrends` calls Google Trends' internal web endpoints (`/trends/api/...`). It is **not an official API**, and Google can change or block it at any time.
 - `robots.txt` on trends.google.com disallows only `/explore?` and `/trends/explore?`. The endpoints pytrends uses aren't disallowed.
-- Google's Terms of Service forbid abusive automated access. The fetcher keeps the load small and steady: at most ~70 requests a day from a single GitHub runner, 8–15 s apart. It backs off on HTTP 429 and **stops for the day** if Google keeps refusing. It does not rotate IPs or use proxies or VPNs to get around rate limits; spreading requests over the week is the only scaling method.
+- Google's Terms of Service forbid abusive automated access. The fetcher keeps the load small and steady: at most ~70 requests a day in total (6 runs of 12 requests), 8–15 s apart. It backs off on HTTP 429 and **stops for the day** if Google keeps refusing. It does not rotate IPs or use proxies or VPNs to get around rate limits; spreading requests over the week is the only scaling method.
 - Trends values may be shown and published with attribution. Google's own guidance asks you to cite "Google Trends" as the source.
 - **Recommendation:** if this becomes commercial or high-volume, switch to the official Google Trends API (alpha, access by application) or a licensed data provider.
 
