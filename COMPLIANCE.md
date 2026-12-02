@@ -19,7 +19,7 @@ Reviewed 2026-12-02. This is a practical review, not legal advice.
 
 - `pytrends` calls Google Trends' internal web endpoints (`/trends/api/...`). It is **not an official API**, and Google can change or block it at any time.
 - `robots.txt` on trends.google.com disallows only `/explore?` and `/trends/explore?`. The endpoints pytrends uses aren't disallowed.
-- Google's Terms of Service forbid abusive automated access. The fetcher keeps the load small: about 76 requests a week (152 fragrances), 8–15 s apart, with exponential backoff on HTTP 429.
+- Google's Terms of Service forbid abusive automated access. The fetcher keeps the load small and steady: at most ~70 requests a day from a single GitHub runner, 8–15 s apart. It backs off on HTTP 429 and **stops for the day** if Google keeps refusing. It does not rotate IPs or use proxies or VPNs to get around rate limits; spreading requests over the week is the only scaling method.
 - Trends values may be shown and published with attribution. Google's own guidance asks you to cite "Google Trends" as the source.
 - **Recommendation:** if this becomes commercial or high-volume, switch to the official Google Trends API (alpha, access by application) or a licensed data provider.
 
@@ -27,6 +27,7 @@ Reviewed 2026-12-02. This is a practical review, not legal advice.
 
 - The source is the [TidyTuesday 2024-12-10 dataset](https://github.com/rfordatascience/tidytuesday/tree/main/data/2024/2024-12-10), a community scrape of parfumo.com (~59k entries). Neither TidyTuesday nor Parfumo publishes an explicit license for this data.
 - **Risk:** in the EU, the *sui generis* database right (Directive 96/9/EC; in Finland, Copyright Act section 49) protects databases that took substantial investment, and it covers extracting or reusing a *substantial part* of one. Republishing ~59k Parfumo entries publicly could be seen that way, even though the individual facts (name, brand, year, notes) aren't copyrightable.
+- Parfumo rating counts are used **only** to choose which fragrances to track (`select_tracked.py`). They are never published.
 - **Mitigations in place:**
   - Only factual fields are kept. Parfumo's user ratings, reviews, descriptions and images are dropped.
   - Every entry links back to its Parfumo source page.

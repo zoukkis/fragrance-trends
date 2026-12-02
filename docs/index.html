@@ -76,7 +76,7 @@
 
   <section class="card section">
     <div class="head">
-      <div><h2>Leaderboard</h2><div class="sub"><span id="nfr">150</span> popular men's fragrances, ranked by Google search interest. Click one for details.</div></div>
+      <div><h2>Leaderboard</h2><div class="sub"><span id="nfr">150</span> popular fragrances, ranked by Google search interest. Click one for details.</div></div>
       <div class="filter-row">
         <input class="field" type="search" id="q" placeholder="Filter list…">
         <select id="brand"><option value="">All brands</option></select>
@@ -97,6 +97,7 @@
         <tbody id="rows"></tbody>
       </table>
     </div>
+    <div id="more" style="text-align:center;margin-top:14px"></div>
   </section>
 
   <footer>
@@ -112,10 +113,12 @@
 addEventListener('DOMContentLoaded', () => {
 const { esc, avg, fmtPct, stats, loadDB, loadTrends, attachSearch, open, openFromHash, moodColor } = Frag;
 const PALETTE = ['#e8b06a', '#7cc4f2', '#f2a4c9', '#94e0c6', '#c6a2ff', '#f2884a', '#a6d888', '#ead96c'];
-const state = { range: '1y', sort: 'now', dir: -1, selected: [], q: '', brand: '' };
+const state = { range: '1y', sort: 'now', dir: -1, selected: [], q: '', brand: '', limit: 100 };
 let D, rows, chart, dbByQuery = new Map();
 const $ = (id) => document.getElementById(id);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+// Values span 100 down to ~0.01 (small fragrances are measured precisely), so show ~3 significant digits.
+const fmtNum = (x) => x == null ? '–' : x >= 10 ? x.toFixed(1) : x >= 1 ? x.toFixed(2) : x > 0 ? x.toPrecision(2) : '0';
 
 attachSearch($('search'), $('suggest'), {
   onPick: (r) => open(r),
@@ -130,8 +133,8 @@ const openQuery = (q) => loadDB().then((db) => {
 });
 
 function spark(v, color) {
-  const s = v.slice(-52), w = 110, h = 26, max = Math.max(...s, 0.01);
-  const pts = s.map((x, i) => `${(i / (s.length - 1) * w).toFixed(1)},${(h - 2 - x / max * (h - 4)).toFixed(1)}`).join(' ');
+  const s = v.slice(-52), w = 110, h = 26, max = Math.max(...s.filter((x) => x != null), 0.01);
+  const pts = s.map((x, i) => x == null ? null : `${(i / (s.length - 1) * w).toFixed(1)},${(h - 2 - x / max * (h - 4)).toFixed(1)}`).filter(Boolean).join(' ');
   return `<svg width="${w}" height="${h}" style="display:block"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
 
@@ -145,7 +148,7 @@ function renderTop() {
   const fall = [...sig].filter((r) => r.yoy != null).sort((a, b) => a.yoy - b.yoy)[0];
   const tile = (label, r, meta) => r ? `<div class="card kpi" data-q="${esc(r.query)}"><div class="label">${label}</div>
     <div class="value">${esc(r.name)}</div><div class="meta">${esc(r.brand)} · ${meta(r)}</div></div>` : '';
-  $('kpis').innerHTML = tile('Most searched now', byNow, (r) => `interest ${r.now.toFixed(0)}`)
+  $('kpis').innerHTML = tile('Most searched now', byNow, (r) => `interest ${fmtNum(r.now)}`)
     + tile('Hottest riser · 3 months', risers[0], (r) => fmtPct(r.m3))
     + tile('Biggest gainer · 1 year', yoy, (r) => fmtPct(r.yoy))
     + tile('Cooling off · 1 year', fall, (r) => fmtPct(r.yoy));
@@ -162,15 +165,18 @@ function renderTable() {
     });
   const maxNow = Math.max(...rows.map((r) => r.now), 1);
   const rank = new Map([...rows].sort((a, b) => b.now - a.now).map((r, i) => [r.query, i + 1]));
-  $('rows').innerHTML = list.map((r) => {
+  const shown = list.slice(0, state.limit);
+  $('more').innerHTML = list.length > shown.length
+    ? `<button class="btn" id="more-btn">Show more (${(list.length - shown.length).toLocaleString()} left)</button>` : '';
+  $('rows').innerHTML = shown.map((r) => {
     const si = state.selected.indexOf(r.query);
     return `<tr data-q="${esc(r.query)}">
       <td class="rank">${rank.get(r.query)}</td>
       <td><div class="name">${esc(r.name)}</div><div class="brand">${[esc(r.brand), r.year, r.family && esc(r.family)].filter(Boolean).join(' · ')}</div></td>
-      <td class="num"><span class="bar" style="width:${(r.now / maxNow * 60).toFixed(0)}px"></span>${r.now.toFixed(1)}</td>
+      <td class="num"><span class="bar" style="width:${Math.max(1, r.now / maxNow * 60).toFixed(0)}px"></span>${fmtNum(r.now)}</td>
       <td class="num">${fmtPct(r.m3)}</td>
       <td class="num">${fmtPct(r.yoy)}</td>
-      <td class="num">${r.peak.toFixed(0)}<div class="brand">${r.peakDate || ''}</div></td>
+      <td class="num">${fmtNum(r.peak)}<div class="brand">${r.peakDate || ''}</div></td>
       <td>${spark(r.v, moodColor(r.family))}</td>
       <td><button class="cmp${si >= 0 ? ' on' : ''}" data-cmp="${esc(r.query)}" title="${si >= 0 ? 'Remove from' : 'Add to'} comparison"
         ${si >= 0 ? `style="background:${PALETTE[si]}"` : ''}>${si >= 0 ? '✓' : '+'}</button></td>
@@ -197,7 +203,7 @@ function renderChart() {
   const datasets = state.selected.map((q, i) => ({
     label: rows.find((r) => r.query === q).name,
     data: (src.values[q] || []).slice(cut).map((x) => +(x * k).toFixed(2)),
-    borderColor: PALETTE[i], backgroundColor: PALETTE[i], borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .3,
+    borderColor: PALETTE[i], backgroundColor: PALETTE[i], borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .3, spanGaps: true,
   }));
   if (chart) chart.destroy();
   chart = new Chart($('chart'), {
@@ -206,7 +212,7 @@ function renderChart() {
     options: {
       responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
       interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { display: false }, tooltip: { itemSort: (a, b) => b.raw - a.raw, callbacks: { label: (c) => ` ${c.dataset.label}: ${c.raw.toFixed(1)}` } } },
+      plugins: { legend: { display: false }, tooltip: { itemSort: (a, b) => b.raw - a.raw, callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtNum(c.raw)}` } } },
       scales: {
         x: { grid: { display: false }, ticks: { color: css('--faint'), maxTicksLimit: 8, maxRotation: 0 } },
         y: { beginAtZero: true, grid: { color: css('--grid') }, border: { display: false }, ticks: { color: css('--faint') } },
@@ -258,8 +264,9 @@ document.querySelectorAll('th[data-k]').forEach((th) => th.addEventListener('cli
   state.dir = state.sort === k ? -state.dir : (k === 'name' ? 1 : -1);
   state.sort = k; renderTable();
 }));
-$('q').addEventListener('input', (e) => { state.q = e.target.value; renderTable(); });
-$('brand').addEventListener('change', (e) => { state.brand = e.target.value; renderTable(); });
+$('q').addEventListener('input', (e) => { state.q = e.target.value; state.limit = 100; renderTable(); });
+$('more').addEventListener('click', (e) => { if (e.target.id === 'more-btn') { state.limit += 200; renderTable(); } });
+$('brand').addEventListener('change', (e) => { state.brand = e.target.value; state.limit = 100; renderTable(); });
 });
 </script>
 </body>

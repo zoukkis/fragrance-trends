@@ -1,0 +1,33 @@
+# Fragrances to keep OFF the Google-Trends-tracked list (one "Brand | Name" per line, as in candidates.csv).
+# The database has no gender field, so select_tracked.py guesses; list women's fragrances it picked here.
+Mugler | Angel
+Mugler | Alien Goddess
+Mugler | Aura
+Guerlain | La Petite Robe Noire
+Guerlain | Mon Guerlain
+Guerlain | Aqua Allegoria Pamplelune
+Giorgio Armani | Sì
+Giorgio Armani | Acqua di Gioia
+Yves Saint Laurent | Black Opium
+Yves Saint Laurent | Opium
+Prada | Candy
+Prada | Paradoxe
+Molinard | Habanita
+Givenchy | L'Interdit
+Lolita Lempicka | Lolita Lempicka
+Chanel | N°19
+Paco Rabanne | Olympēa
+Chloé | Chloé
+Avon | A Marriage of Jasmine & Tuberose
+Byredo | Blanche
+Corday | Le Muguet
+Calvin Klein | Obsession
+Ellen Tracy | Ellen Tracy
+Bvlgari | Omnia Crystalline
+Parfums de Marly | Oriana
+Hermès | Eau des Merveilles
+Pink Sugar | Pink Sugar
+DKNY / Donna Karan | Be Delicious
+Juliette Has A Gun | Vanilla Vibes
+Serge Lutens | Féminité du bois
+Dolce & Gabbana | The Only One

@@ -103,9 +103,12 @@ def main() -> None:
     # Flag tracked fragrances: best-matching record = same brand, exact normalized name,
     # preferring the original release year. Add a stub if the dataset lacks it.
     added = families_filled = 0
+    by_name: dict[str, list[dict]] = {}
+    for r in records:
+        by_name.setdefault(norm(r["n"]), []).append(r)
     for f in tracked:
         fn, fb = norm(f.get("db_name", f["name"])), norm(f.get("db_brand", f["brand"]))
-        cands = [r for r in records if norm(r["n"]) == fn and (fb in norm(r["b"]) or norm(r["b"]) in fb)]
+        cands = [r for r in by_name.get(fn, []) if fb in norm(r["b"]) or norm(r["b"]) in fb]
         cands.sort(key=lambda r: (bool(NON_FRAGRANCE.search(r["c"] or "")), not (r["t"] or r["m"] or r["s"]), r["y"] != f.get("year"), -score(r)))
         if cands:
             cands[0]["q"] = f["query"]

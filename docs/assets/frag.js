@@ -5,8 +5,9 @@
 (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fold = (s) => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const avg = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
+  const avg = (a) => { const b = a.filter((x) => x != null); return b.length ? b.reduce((s, x) => s + x, 0) / b.length : 0; };
   const pct = (a, b) => (b > 0 ? ((a - b) / b) * 100 : null);
+  const num = (x) => x == null ? '–' : x >= 10 ? x.toFixed(1) : x >= 1 ? x.toFixed(2) : x > 0 ? x.toPrecision(2) : '0';
   const fmtPct = (v) => v == null ? '<span class="sub">–</span>'
     : `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(0)}%</span>`;
   const PAL = { aquatic: '#7cc4f2', citrus: '#ead96c', green: '#a6d888', fresh: '#94e0c6', floral: '#f2a4c9', powdery: '#dac6ec',
@@ -36,8 +37,11 @@
   function stats(T, query) {
     const v = T?.series?.history?.values?.[query];
     if (!v) return null;
-    const n = v.length, now = avg(v.slice(n - 4));
-    const peak = Math.max(0, ...v);
+    // Fragrances are refreshed on different days, so the newest weeks can be missing: measure from the last real point.
+    let n = v.length; while (n > 0 && v[n - 1] == null) n--;
+    if (!n) return null;
+    const now = avg(v.slice(Math.max(0, n - 4), n));
+    const peak = Math.max(0, ...v.filter((x) => x != null));
     return { v, dates: T.series.history.dates, now, m3: pct(now, avg(v.slice(n - 17, n - 13))),
       yoy: pct(now, avg(v.slice(n - 56, n - 52))), peak, peakDate: T.series.history.dates[v.indexOf(peak)] };
   }
@@ -174,10 +178,10 @@
       ${r.a.length ? `<div class="chips" style="margin-top:14px">${r.a.map((a) => `<span class="chip">${esc(a)}</span>`).join('')}</div>` : ''}
       ${st ? `<h4>Google search interest</h4>
         <div class="stats4">
-          <div><b>${st.now.toFixed(1)}</b><span>Interest now</span></div>
+          <div><b>${num(st.now)}</b><span>Interest now</span></div>
           <div><b>${fmtPct(st.m3)}</b><span>vs 3 months ago</span></div>
           <div><b>${fmtPct(st.yoy)}</b><span>vs 1 year ago</span></div>
-          <div><b>${st.peak.toFixed(0)}</b><span>5-yr peak · ${esc(st.peakDate || '')}</span></div>
+          <div><b>${num(st.peak)}</b><span>5-yr peak · ${esc(st.peakDate || '')}</span></div>
         </div>
         <div class="mini-chart"><canvas></canvas></div>`
         : r.q ? '<h4>Google search interest</h4><div class="sub">Trend data is being collected for this fragrance. Check back after the next weekly update.</div>' : ''}
@@ -208,10 +212,10 @@
       grad.addColorStop(0, color + '55'); grad.addColorStop(1, color + '00');
       chart = new Chart(ctx, {
         type: 'line',
-        data: { labels: st.dates, datasets: [{ data: st.v, borderColor: color, backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: .3 }] },
+        data: { labels: st.dates, datasets: [{ data: st.v, borderColor: color, backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: .3, spanGaps: true }] },
         options: { responsive: true, maintainAspectRatio: false, animation: { duration: 500 },
           interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` Interest: ${c.raw.toFixed(1)}` } } },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` Interest: ${c.raw == null ? '–' : (+c.raw).toPrecision(3)}` } } },
           scales: { x: { grid: { display: false }, ticks: { color: css('--faint'), maxTicksLimit: 6, maxRotation: 0 } },
             y: { beginAtZero: true, grid: { color: css('--grid') }, border: { display: false }, ticks: { color: css('--faint') } } } },
       });
