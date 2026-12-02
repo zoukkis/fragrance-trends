@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fragrance Trends</title>
-<meta name="description" content="Google Trends popularity of 50 popular men's fragrances — current interest, momentum and 5-year history.">
+<meta name="description" content="Google Trends popularity of ~150 popular men's fragrances — current interest, momentum and 5-year history.">
 <meta name="referrer" content="no-referrer">
 <!-- All assets are self-hosted: no third-party requests, cookies or trackers. -->
 <script src="vendor/chart.umd.min.js"></script>
@@ -29,6 +29,9 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 16px 60px; }
+  nav { display: flex; gap: 4px; margin-bottom: 18px; }
+  nav a { color: var(--muted); text-decoration: none; padding: 5px 12px; border-radius: 8px; font-size: 13.5px; }
+  nav a.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
   header { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
   h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
   h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
@@ -73,10 +76,11 @@
 </head>
 <body>
 <div class="wrap">
+  <nav><a href="./" class="on">Trends</a><a href="database.html">Database</a></nav>
   <header>
     <div>
       <h1>Men's Fragrance Trends</h1>
-      <div class="sub">Google Trends search interest for 50 popular men's fragrances · <span id="geo"></span> · updated <span id="updated"></span></div>
+      <div class="sub">Google Trends search interest for <span id="nfr">150</span> popular men's fragrances · <span id="geo"></span> · updated <span id="updated"></span></div>
     </div>
   </header>
 
@@ -123,7 +127,7 @@
   </div>
 
   <footer>
-    Values are relative search interest (0–100), normalized across all 50 terms using “<span id="anchor"></span>” as a shared anchor; 100 = the highest weekly point of any fragrance in the 5-year window.
+    Values are relative search interest (0–100), normalized across all tracked terms using “<span id="anchor"></span>” as a shared anchor; 100 = the highest weekly point of any fragrance in the 5-year window.
     “Interest now” = average of the last 4 weeks.<br>
     Data source: <a href="https://trends.google.com/" target="_blank" rel="noopener noreferrer">Google Trends</a>. Values are relative indices, not search volumes. For informational purposes only.<br>
     Independent project, not affiliated with, sponsored or endorsed by Google or any fragrance brand. All product names and brands are trademarks of their respective owners and are used here only to identify the products.
@@ -195,7 +199,7 @@ function renderTable() {
   document.getElementById('rows').innerHTML = list.map(r => `
     <tr data-q="${esc(r.query)}" class="${state.selected.includes(r.query) ? 'sel' : ''}">
       <td class="rank">${ranked.indexOf(r.query) + 1}</td>
-      <td><div class="name">${esc(r.name)}</div><div class="brand">${esc(r.brand)} · ${r.year} · ${esc(r.family)}</div></td>
+      <td><div class="name">${esc(r.name)}</div><div class="brand">${[esc(r.brand), r.year, r.family && esc(r.family)].filter(Boolean).join(' · ')}</div></td>
       <td class="num"><span class="bar" style="width:${(r.now / maxNow * 60).toFixed(0)}px"></span>${r.now.toFixed(1)}</td>
       <td class="num">${fmtPct(r.m3)}</td>
       <td class="num">${fmtPct(r.yoy)}</td>
@@ -259,11 +263,18 @@ fetch('data/trends.json').then(r => { if (!r.ok) throw r; return r.json(); }).th
   D = data;
   rows = compute();
   document.getElementById('geo').textContent = D.geo;
+  document.getElementById('nfr').textContent = D.fragrances.length;
   document.getElementById('anchor').textContent = D.anchor;
   document.getElementById('updated').textContent = new Date(D.generated_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const brands = [...new Set(rows.map(r => r.brand))].sort();
   document.getElementById('brand').insertAdjacentHTML('beforeend', brands.map(b => `<option>${esc(b)}</option>`).join(''));
   state.selected = [...rows].sort((a, b) => b.now - a.now).slice(0, 5).map(r => r.query);
+  // #f=<query> (linked from the database page) puts that fragrance first in the chart
+  const linked = new URLSearchParams(location.hash.slice(1)).get('f');
+  if (linked && rows.some(r => r.query === linked)) {
+    state.selected = [linked, ...state.selected.filter(q => q !== linked)].slice(0, 5);
+    state.q = rows.find(r => r.query === linked).name; document.getElementById('q').value = state.q;
+  }
   renderKpis(); renderChips(); renderTable(); renderChart();
 }).catch(e => { console.error(e); document.getElementById('err').style.display = 'block'; });
 

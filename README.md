@@ -1,10 +1,11 @@
 # Men's Fragrance Trends
 
-A dashboard tracking Google Trends search interest for 50 popular men's fragrances. It shows which ones are popular right now, which are rising or falling, and five years of history.
+A dashboard tracking Google Trends search interest for ~150 popular men's fragrances. It shows which ones are popular right now, which are rising or falling, and five years of history. It also includes a searchable database of ~59,000 fragrances with their notes, accords and perfumers.
 
 - **Leaderboard**: current interest (last 4 weeks), change vs 3 months ago and vs 1 year ago, 5-year peak, and a 12-month sparkline. You can sort, search and filter by brand.
 - **Compare chart**: click rows to plot up to 8 fragrances over 90 days (daily), 1 year or 5 years (weekly).
 - **Highlights**: most searched now, hottest 3-month riser, biggest year-over-year gainer and biggest decliner.
+- **Database** (`database.html`): search ~59k fragrances by name, brand, perfumer or note. Filter by accord, note and year, and open any entry to see its top/heart/base notes. Tracked fragrances link to their trend chart.
 
 ## How it works
 
@@ -12,12 +13,15 @@ A dashboard tracking Google Trends search interest for 50 popular men's fragranc
 
 `docs/index.html` is a static page (self-hosted Chart.js, no third-party requests or cookies) that reads that JSON file. It's served by GitHub Pages from `/docs`.
 
+`build_database.py` builds `docs/data/fragrances-db.json` from the [TidyTuesday Parfumo dataset](https://github.com/rfordatascience/tidytuesday/tree/main/data/2024/2024-12-10). It cleans up variant names, drops user ratings, and flags/adds the tracked fragrances. Repeated strings are stored once and referenced by index, so the file is ~7 MB (~1.8 MB gzipped). The dataset is a 2024 snapshot, so you only rerun this when you change `fragrances.json`.
+
 A GitHub Action (`.github/workflows/update-trends.yml`) refreshes the data every Monday. You can also run it by hand from the Actions tab.
 
 ## Run locally
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python build_database.py           # fragrance database (once)
 .venv/bin/python fetch_trends.py            # worldwide
 .venv/bin/python fetch_trends.py --geo US   # or a single country
 python -m http.server -d docs 8000          # open http://localhost:8000
@@ -25,7 +29,7 @@ python -m http.server -d docs 8000          # open http://localhost:8000
 
 ## Editing the list
 
-Edit `fragrances.json`. `query` is the exact search term sent to Google Trends. Keep the anchor term in the list.
+Edit `fragrances.json`. `query` is the exact search term sent to Google Trends. Keep the anchor term in the list. If a fragrance is listed under a different name or brand in the database, set `db_name` / `db_brand`. Then rerun `build_database.py` and trigger the Action.
 
 ## Caveats
 
@@ -35,5 +39,5 @@ Edit `fragrances.json`. `query` is the exact search term sent to Google Trends. 
 
 ## Compliance & legal
 
-See [COMPLIANCE.md](COMPLIANCE.md). Code is MIT licensed. Data source: Google Trends (relative interest indices, used with attribution).
-This is an independent project, not affiliated with, sponsored or endorsed by Google or any fragrance brand. All product names and brands are trademarks of their respective owners and are used only to identify the products.
+See [COMPLIANCE.md](COMPLIANCE.md). Code is MIT licensed. Data sources: Google Trends (relative interest indices, used with attribution), and a community Parfumo dataset for the fragrance database (see COMPLIANCE.md for the licensing caveat).
+This is an independent project, not affiliated with, sponsored or endorsed by Google, Parfumo or any fragrance brand. All product names and brands are trademarks of their respective owners and are used only to identify the products.
