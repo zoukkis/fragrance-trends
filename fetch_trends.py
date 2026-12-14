@@ -60,6 +60,12 @@ class Budget(Exception):
     pass
 
 
+# Google sometimes "soft-blocks": HTTP 200 with every value 0, or no rows at all,
+# instead of a 429. Stored, that would silently rescale every fragrance on the
+# site, so anchor data is checked before anything is written.
+L0_MIN_PEAK = 50  # in [L0, L1], L0 is the bigger term, so its peak should be 100
+
+
 # ---------------------------------------------------------------- store helpers
 def load_store() -> dict:
     if STORE.exists():
@@ -98,8 +104,10 @@ def seed_from_output(store: dict) -> None:
     print(f"Seeded store from {OUT.name}: {len(store['terms'])} terms")
 
 
-def to_series(points: dict[str, float]) -> dict:
+def to_series(points: dict[str, float]) -> dict | None:
     """{date: value} -> {"start": first date, "step": days, "v": [...]} (consecutive dates)."""
+    if not points:
+        return None
     ds = sorted(points)
     step = (date.fromisoformat(ds[1]) - date.fromisoformat(ds[0])).days if len(ds) > 1 else 7
     start = date.fromisoformat(ds[0])
@@ -166,21 +174,29 @@ class Fetcher:
 
 def calibrate(f: Fetcher, store: dict, key: str, today: str) -> None:
     """Measure the ladder: L0 as returned by [L0, L1] (its peak is ~100), then each lower rung
-    relative to the rung above it."""
+    relative to the rung above it.
+
+    All or nothing: the new ladder is built aside and only written to the store once every
+    rung checks out, so a block halfway through leaves the previous calibration intact.
+    """
     tf = TIMEFRAMES[key][0]
     L = store["ladder"]
     res = f.get(L[:2], tf)
-    store["terms"].setdefault(L[0], {})[key] = to_series(res[L[0]])
-    store["terms"].setdefault(L[1], {})[key] = to_series(res[L[1]])
+    peak = max(res[L[0]].values(), default=0)
+    if peak < L0_MIN_PEAK or not res[L[1]]:
+        raise Blocked(f"implausible anchor data: {L[0]!r} peaked at {peak:g} (expected ~100)")
+    new = {L[0]: res[L[0]], L[1]: res[L[1]]}
     for k in range(1, len(L) - 1):
         res = f.get([L[k], L[k + 1]], tf)
-        r = overlap_ratio(points(store["terms"][L[k]][key]), res[L[k]])
-        if r is None:
-            raise RuntimeError(f"Ladder rung {L[k]!r} returned no data")
+        r = overlap_ratio(new[L[k]], res[L[k]])
+        if r is None or not res[L[k + 1]]:
+            raise Blocked(f"ladder rung {L[k]!r} returned no usable data")
         for t in (L[k], L[k + 1]):  # the upper rung is sharper here, so keep this version of it
-            store["terms"].setdefault(t, {})[key] = to_series({d: x * r for d, x in res[t].items()})
-    for t in L:
-        store["terms"][t][key + "_at"] = today
+            new[t] = {d: x * r for d, x in res[t].items()}
+    for t, pts in new.items():
+        entry = store["terms"].setdefault(t, {})
+        entry[key] = to_series(pts)
+        entry[key + "_at"] = today
     print(f"  [{key}] ladder calibrated: " + ", ".join(f"{t} ~{level(store, t) or 0:.2f}" for t in L), flush=True)
 
 
@@ -202,6 +218,9 @@ def fetch_batch(f: Fetcher, store: dict, key: str, k: int, terms: list[str], tod
     res = f.get([anchor] + terms, TIMEFRAMES[key][0])
     a = res[anchor]
     amean = sum(a.values()) / max(len(a), 1)
+    if amean == 0 and k == 0:
+        # The top anchor is the most searched term there is: all zeros means a soft block.
+        raise Blocked(f"top anchor {anchor!r} came back all zeros")
     if amean < 0.5 and k > 0:
         # The anchor rounded to ~0: these terms are much bigger. Retry them one rung up next time.
         for t in terms:
@@ -324,8 +343,9 @@ def main() -> None:
                 save_store(store); done += 1
         except Budget:
             print("Request budget used up for today.")
-        except Blocked:
-            print("Google is blocking requests (429). Stopping early; progress is saved.")
+        except Blocked as e:
+            why = f" ({e})" if str(e) else " (429)"
+            print(f"Google is blocking requests{why}. Stopping early; progress is saved.")
         print(f"Done: {done}/{len(batches)} batches, {f.used} requests.")
         save_store(store)
     build_output(store, fragrances, args.geo)

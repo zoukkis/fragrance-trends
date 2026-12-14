@@ -33,6 +33,8 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 python -m http.server -d docs 8000          # open http://localhost:8000
 ```
 
+Tests (no network; a fake Google stands in): `.venv/bin/pip install pytest && .venv/bin/python -m pytest tests`
+
 ## Editing the list
 
 Edit `fragrances.json` (or rerun `select_tracked.py --total N`). `query` is the exact search term sent to Google Trends. Keep the ladder terms in the list. If a fragrance is listed under a different name or brand in the database, set `db_name` / `db_brand`. Then rerun `build_database.py` and trigger the Action.
@@ -42,6 +44,8 @@ Edit `fragrances.json` (or rerun `select_tracked.py --total N`). `query` is the 
 - Google Trends values are relative, not absolute search volumes. With the ladder, fragrances down to roughly 1/300 of Bleu de Chanel are measured. Below that they're flagged as low-precision.
 - Fragrances are refreshed on different days, so the newest week can be missing for some. The site measures "now" from each fragrance's latest point.
 - Google rate-limits unofficial clients. On repeated HTTP 429 errors a run stops early and keeps its progress; the next day continues from there.
+- Google also "soft-blocks": it answers with every value 0, or no rows, instead of a 429. Stored, that would rescale every fragrance on the site, so anchor data is checked first (the top anchor must peak near 100) and the ladder is recalibrated all-or-nothing. A soft block stops the run like a 429 and leaves the stored data untouched.
+- [pytrends](https://github.com/GeneralMills/pytrends) was archived in April 2025 and gets no fixes when Google changes its endpoints. Google's official [Trends API](https://developers.google.com/search/blog/2025/07/trends-api) (alpha, by application) is the long-term replacement; all Google calls go through `Fetcher.get`, so switching means replacing that one method.
 - The auto-selected list is a heuristic and can contain some women's fragrances. Use `exclude.txt`.
 - Some names are ambiguous ("Polo", "Y", "Explorer"), so their queries include the brand.
 
